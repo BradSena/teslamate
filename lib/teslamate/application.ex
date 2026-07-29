@@ -30,7 +30,7 @@ defmodule TeslaMate.Application do
           {Phoenix.PubSub, name: TeslaMate.PubSub},
           TeslaMateWeb.Endpoint,
           TeslaMate.Terrain,
-          TeslaMate.Vehicles,
+          vehicles_child(),
           if(mqtt_config != nil, do: {TeslaMate.Mqtt, mqtt_config}),
           TeslaMate.Repair
         ]
@@ -49,6 +49,14 @@ defmodule TeslaMate.Application do
           {TeslaMate.Repair, limit: 250},
           {TeslaMate.Import, directory: import_directory}
         ]
+    end
+  end
+
+  defp vehicles_child do
+    if TeslaMate.ExternalFleet.enabled?() do
+      {TeslaMate.Vehicles, vehicles: [TeslaMate.ExternalFleet.vehicle()]}
+    else
+      TeslaMate.Vehicles
     end
   end
 
