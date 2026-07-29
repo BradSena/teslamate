@@ -6,6 +6,8 @@ defmodule TeslaMate.ExternalFleet do
 
   alias TeslaApi.Vehicle
 
+  @default_streaming_url "ws://192.168.0.118:8090/streaming/"
+
   @spec enabled?() :: boolean()
   def enabled? do
     System.get_env("EXTERNAL_FLEET_ENABLED", "false")
@@ -21,6 +23,11 @@ defmodule TeslaMate.ExternalFleet do
       vin: required_string!("EXTERNAL_FLEET_VIN"),
       display_name: System.get_env("EXTERNAL_FLEET_NAME", "Tesla")
     }
+  end
+
+  @spec streaming_url() :: String.t()
+  def streaming_url do
+    System.get_env("EXTERNAL_FLEET_STREAMING_URL", @default_streaming_url)
   end
 
   defp required_string!(name) do

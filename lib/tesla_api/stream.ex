@@ -31,14 +31,7 @@ defmodule TeslaApi.Stream do
       auth: Keyword.fetch!(args, :auth)
     }
 
-    endpoint_url =
-      case Auth.region(state.auth) do
-        :chinese ->
-          System.get_env("TESLA_WSS_HOST", "wss://streaming.vn.cloud.tesla.cn") <> "/streaming/"
-
-        _global ->
-          System.get_env("TESLA_WSS_HOST", "wss://streaming.vn.teslamotors.com") <> "/streaming/"
-      end
+    endpoint_url = Keyword.get(args, :endpoint_url, default_endpoint_url(state.auth))
 
     WebSockex.start_link(endpoint_url, __MODULE__, state,
       socket_connect_timeout: :timer.seconds(15),
@@ -48,6 +41,16 @@ defmodule TeslaApi.Stream do
       insecure: System.get_env("TESLA_WSS_TLS_ACCEPT_INVALID_CERTS", "") == "true",
       async: true
     )
+  end
+
+  defp default_endpoint_url(auth) do
+    case Auth.region(auth) do
+      :chinese ->
+        System.get_env("TESLA_WSS_HOST", "wss://streaming.vn.cloud.tesla.cn") <> "/streaming/"
+
+      _global ->
+        System.get_env("TESLA_WSS_HOST", "wss://streaming.vn.teslamotors.com") <> "/streaming/"
+    end
   end
 
   def disconnect(pid) do

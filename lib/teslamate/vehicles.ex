@@ -49,10 +49,18 @@ defmodule TeslaMate.Vehicles do
 
   @impl true
   def init(opts) do
+    deps_api =
+      if TeslaMate.ExternalFleet.enabled?(),
+        do: TeslaMate.ExternalFleet.Api
+
     children =
       opts
       |> Keyword.get_lazy(:vehicles, &list_vehicles!/0)
-      |> Enum.map(&{Keyword.get(opts, :vehicle, Vehicle), car: create_or_update!(&1)})
+      |> Enum.map(fn vehicle ->
+        child_opts = [car: create_or_update!(vehicle)]
+        if deps_api, do: Keyword.put(child_opts, :deps_api, deps_api), else: child_opts
+      end)
+      |> Enum.map(&{Keyword.get(opts, :vehicle, Vehicle), &1})
       |> Enum.uniq_by(fn {_mod, car: %Car{id: id}} -> id end)
       |> Enum.filter(fn {_mod, car: %Car{settings: settings}} -> settings.enabled end)
 
