@@ -260,6 +260,17 @@ defmodule TeslaMate.Vehicles.Vehicle do
     {:ok, :start, data, {:next_event, :internal, :fetch}}
   end
 
+  @impl true
+  def terminate(reason, state, %Data{car: %Car{id: car_id}}) do
+    Logger.error("Vehicle terminate/3",
+      car_id: car_id,
+      state: inspect(state),
+      reason: inspect(reason, pretty: true)
+    )
+
+    :ok
+  end
+
   ## Calls
 
   ### Summary
@@ -2026,10 +2037,19 @@ defmodule TeslaMate.Vehicles.Vehicle do
         data.car.vid
       end
 
-    call(data.deps.api, :stream, [
-      id,
-      fn stream_data -> send(me, {:stream, stream_data}) end
-    ])
+    result =
+      call(data.deps.api, :stream, [
+        id,
+        fn stream_data -> send(me, {:stream, stream_data}) end
+      ])
+
+    Logger.warning("Vehicle connect_stream/1 API returned",
+      car_id: car.id,
+      requested_vehicle_id: id,
+      result: inspect(result, pretty: true)
+    )
+
+    result
   end
 
   defp disconnect_stream(%Data{stream_pid: nil}), do: :ok

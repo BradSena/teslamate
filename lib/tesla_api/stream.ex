@@ -33,14 +33,22 @@ defmodule TeslaApi.Stream do
 
     endpoint_url = Keyword.get(args, :endpoint_url, default_endpoint_url(state.auth))
 
-    WebSockex.start_link(endpoint_url, __MODULE__, state,
-      socket_connect_timeout: :timer.seconds(15),
-      socket_recv_timeout: :timer.seconds(30),
-      name: :"stream_#{state.vehicle_id}",
-      cacerts: @cacerts,
-      insecure: System.get_env("TESLA_WSS_TLS_ACCEPT_INVALID_CERTS", "") == "true",
-      async: true
+    result =
+      WebSockex.start_link(endpoint_url, __MODULE__, state,
+        socket_connect_timeout: :timer.seconds(15),
+        socket_recv_timeout: :timer.seconds(30),
+        name: :"stream_#{state.vehicle_id}",
+        cacerts: @cacerts,
+        insecure: System.get_env("TESLA_WSS_TLS_ACCEPT_INVALID_CERTS", "") == "true",
+        async: true
+      )
+
+    Logger.warning("TeslaApi.Stream WebSockex.start_link/4 returned",
+      vehicle_id: state.vehicle_id,
+      result: inspect(result, pretty: true)
     )
+
+    result
   end
 
   defp default_endpoint_url(auth) do
@@ -65,7 +73,7 @@ defmodule TeslaApi.Stream do
 
   @impl true
   def handle_connect(_conn, state) do
-    Logger.debug("Connection established")
+    Logger.warning("TeslaApi.Stream handle_connect/2", vehicle_id: state.vehicle_id)
     send(self(), :subscribe)
     {:ok, state}
   end
@@ -202,6 +210,12 @@ defmodule TeslaApi.Stream do
   @impl true
   def handle_disconnect(%{reason: reason, attempt_number: n}, %State{} = state)
       when is_number(n) do
+    Logger.warning("TeslaApi.Stream handle_disconnect/2",
+      vehicle_id: state.vehicle_id,
+      reason: inspect(reason, pretty: true),
+      attempt_number: n
+    )
+
     cancel_timer(state.timer)
 
     case reason do
@@ -242,9 +256,21 @@ defmodule TeslaApi.Stream do
   end
 
   @impl true
-  def terminate(:normal, _state), do: :ok
+  def terminate(reason, state) when reason == :normal do
+    Logger.warning("TeslaApi.Stream terminate/2",
+      vehicle_id: state.vehicle_id,
+      reason: inspect(reason)
+    )
 
-  def terminate(reason, _state) do
+    :ok
+  end
+
+  def terminate(reason, state) do
+    Logger.error("TeslaApi.Stream terminate/2",
+      vehicle_id: state.vehicle_id,
+      reason: inspect(reason, pretty: true)
+    )
+
     # https://github.com/Azolo/websockex/issues/51
     with {exception, stacktrace} <- reason, true <- is_exception(exception) do
       Logger.error(fn -> Exception.format(:error, exception, stacktrace) end)
