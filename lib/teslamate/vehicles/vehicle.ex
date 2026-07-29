@@ -262,7 +262,8 @@ defmodule TeslaMate.Vehicles.Vehicle do
 
   @impl true
   def terminate(reason, state, %Data{car: %Car{id: car_id}}) do
-    Logger.error("Vehicle terminate/3",
+    Logger.error(
+      "Vehicle terminate/3 reason=#{inspect(reason, pretty: true)}",
       car_id: car_id,
       state: inspect(state),
       reason: inspect(reason, pretty: true)
@@ -2043,7 +2044,8 @@ defmodule TeslaMate.Vehicles.Vehicle do
         fn stream_data -> send(me, {:stream, stream_data}) end
       ])
 
-    Logger.warning("Vehicle connect_stream/1 API returned",
+    Logger.warning(
+      "Vehicle connect_stream/1 API returned result=#{inspect(result, pretty: true)}",
       car_id: car.id,
       requested_vehicle_id: id,
       result: inspect(result, pretty: true)

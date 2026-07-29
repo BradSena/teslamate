@@ -43,7 +43,8 @@ defmodule TeslaApi.Stream do
         async: true
       )
 
-    Logger.warning("TeslaApi.Stream WebSockex.start_link/4 returned",
+    Logger.warning(
+      "TeslaApi.Stream WebSockex.start_link/4 returned result=#{inspect(result, pretty: true)}",
       vehicle_id: state.vehicle_id,
       result: inspect(result, pretty: true)
     )
@@ -210,7 +211,8 @@ defmodule TeslaApi.Stream do
   @impl true
   def handle_disconnect(%{reason: reason, attempt_number: n}, %State{} = state)
       when is_number(n) do
-    Logger.warning("TeslaApi.Stream handle_disconnect/2",
+    Logger.warning(
+      "TeslaApi.Stream handle_disconnect/2 reason=#{inspect(reason, pretty: true)}",
       vehicle_id: state.vehicle_id,
       reason: inspect(reason, pretty: true),
       attempt_number: n
@@ -257,7 +259,8 @@ defmodule TeslaApi.Stream do
 
   @impl true
   def terminate(reason, state) when reason == :normal do
-    Logger.warning("TeslaApi.Stream terminate/2",
+    Logger.warning(
+      "TeslaApi.Stream terminate/2 reason=#{inspect(reason, pretty: true)}",
       vehicle_id: state.vehicle_id,
       reason: inspect(reason)
     )
@@ -266,7 +269,8 @@ defmodule TeslaApi.Stream do
   end
 
   def terminate(reason, state) do
-    Logger.error("TeslaApi.Stream terminate/2",
+    Logger.error(
+      "TeslaApi.Stream terminate/2 reason=#{inspect(reason, pretty: true)}",
       vehicle_id: state.vehicle_id,
       reason: inspect(reason, pretty: true)
     )
