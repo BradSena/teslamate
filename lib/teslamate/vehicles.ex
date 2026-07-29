@@ -61,8 +61,8 @@ defmodule TeslaMate.Vehicles do
         if deps_api, do: Keyword.put(child_opts, :deps_api, deps_api), else: child_opts
       end)
       |> Enum.map(&{Keyword.get(opts, :vehicle, Vehicle), &1})
-      |> Enum.uniq_by(fn {_mod, car: %Car{id: id}} -> id end)
-      |> Enum.filter(fn {_mod, car: %Car{settings: settings}} -> settings.enabled end)
+      |> Enum.uniq_by(fn child -> child_car(child).id end)
+      |> Enum.filter(fn child -> child_car(child).settings.enabled end)
 
     Supervisor.init(children,
       strategy: :one_for_one,
@@ -72,6 +72,8 @@ defmodule TeslaMate.Vehicles do
   end
 
   # Private
+
+  defp child_car({_mod, child_opts}), do: Keyword.fetch!(child_opts, :car)
 
   defp block_until_started(0), do: {:error, :restart_failed}
 

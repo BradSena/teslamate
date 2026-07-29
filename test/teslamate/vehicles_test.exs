@@ -49,6 +49,31 @@ defmodule TeslaMate.VehiclesTest do
     refute_receive _
   end
 
+  test "handles child specs with multiple options" do
+    previous = System.get_env("EXTERNAL_FLEET_ENABLED")
+    System.put_env("EXTERNAL_FLEET_ENABLED", "true")
+
+    on_exit(fn ->
+      if previous,
+        do: System.put_env("EXTERNAL_FLEET_ENABLED", previous),
+        else: System.delete_env("EXTERNAL_FLEET_ENABLED")
+    end)
+
+    vehicle = %TeslaApi.Vehicle{
+      display_name: "external",
+      id: 515_151,
+      vehicle_id: 5151,
+      vin: "5YJ3E1EA7KF000051"
+    }
+
+    assert {:ok, %{children: [{TeslaMate.Vehicles.Vehicle, child_opts}]}} =
+             Vehicles.init(vehicles: [vehicle])
+
+    assert %TeslaMate.Log.Car{id: id} = Keyword.fetch!(child_opts, :car)
+    assert is_integer(id)
+    assert Keyword.fetch!(child_opts, :deps_api) == TeslaMate.ExternalFleet.Api
+  end
+
   describe "uses fallback vehicles" do
     alias TeslaMate.Settings.CarSettings
     alias TeslaMate.{Log, Api}
